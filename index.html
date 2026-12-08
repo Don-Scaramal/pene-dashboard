@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PENE</title>
+<title>Agrain · PENE</title>
 <meta name="theme-color" content="#15201B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="PENE">
+<meta name="apple-mobile-web-app-title" content="Agrain">
 <script src="config.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="lib/chart.umd.js"></script>
@@ -134,9 +134,41 @@
   nav.bottom button { border: none; background: transparent; color: var(--bg); border-radius: 14px; display: flex; flex-direction: column; align-items: center;
                       justify-content: center; gap: 2px; font: 600 12px 'Archivo', sans-serif; cursor: pointer; }
   nav.bottom button[aria-current="page"] { background: var(--bg); color: var(--ink); font-weight: 700; }
+
+  /* Marca e abertura animada */
+  .w-agr { color: #4E9F3D; }
+  #intro { position: fixed; inset: 0; z-index: 100; background: #0A1628; display: flex; flex-direction: column;
+           align-items: center; justify-content: center; gap: 22px; transition: opacity .45s ease; }
+  #intro.out { opacity: 0; pointer-events: none; }
+  #intro svg { width: 132px; height: 132px; }
+  #intro .pin { fill: #37BBDB; transform-box: fill-box; opacity: 0; animation: pinIn .35s ease-out forwards; }
+  #intro .body { fill: none; stroke: #37BBDB; stroke-width: 26; stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: draw .7s ease-in-out forwards; }
+  #intro .leaf { fill: #6CBE5E; transform-origin: 392px 632px; transform: scale(0); animation: grow .55s cubic-bezier(.3,1.5,.5,1) .65s forwards; }
+  #intro .vein { stroke: #0A1628; stroke-width: 14; stroke-linecap: round; opacity: 0; animation: fade .3s ease 1.1s forwards; }
+  #intro .word { font: 800 44px 'Archivo', system-ui, sans-serif; letter-spacing: .02em; color: #E6ECF2; }
+  #intro .word span { display: inline-block; opacity: 0; transform: translateY(10px); animation: up .35s ease-out forwards; }
+  #intro .word .g { color: #6CBE5E; }
+  #intro .tag { font: 500 13px 'IBM Plex Mono', monospace; color: #8FA3B5; letter-spacing: .12em; text-transform: uppercase;
+                opacity: 0; animation: fade .5s ease 1.75s forwards; }
+  @keyframes pinIn { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes grow { to { transform: scale(1); } }
+  @keyframes fade { to { opacity: 1; } }
+  @keyframes up { to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #intro * { animation-duration: .01s !important; animation-delay: 0s !important; } }
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true">
+  <svg viewBox="180 180 664 664">
+    <rect class="pin" x="345" y="200" width="38" height="100" rx="10" style="animation-delay:0.00s"/><rect class="pin" x="345" y="724" width="38" height="100" rx="10" style="animation-delay:0.02s"/><rect class="pin" x="200" y="345" width="100" height="38" rx="10" style="animation-delay:0.04s"/><rect class="pin" x="724" y="345" width="100" height="38" rx="10" style="animation-delay:0.06s"/><rect class="pin" x="445" y="200" width="38" height="100" rx="10" style="animation-delay:0.08s"/><rect class="pin" x="445" y="724" width="38" height="100" rx="10" style="animation-delay:0.10s"/><rect class="pin" x="200" y="445" width="100" height="38" rx="10" style="animation-delay:0.12s"/><rect class="pin" x="724" y="445" width="100" height="38" rx="10" style="animation-delay:0.14s"/><rect class="pin" x="545" y="200" width="38" height="100" rx="10" style="animation-delay:0.16s"/><rect class="pin" x="545" y="724" width="38" height="100" rx="10" style="animation-delay:0.18s"/><rect class="pin" x="200" y="545" width="100" height="38" rx="10" style="animation-delay:0.20s"/><rect class="pin" x="724" y="545" width="100" height="38" rx="10" style="animation-delay:0.22s"/><rect class="pin" x="645" y="200" width="38" height="100" rx="10" style="animation-delay:0.24s"/><rect class="pin" x="645" y="724" width="38" height="100" rx="10" style="animation-delay:0.26s"/><rect class="pin" x="200" y="645" width="100" height="38" rx="10" style="animation-delay:0.28s"/><rect class="pin" x="724" y="645" width="100" height="38" rx="10" style="animation-delay:0.30s"/>
+    <rect class="body" x="305" y="305" width="414" height="414" rx="48"/>
+    <path class="leaf" d="M392 632 C 392 470, 470 392, 632 392 C 632 554, 554 632, 392 632 Z"/>
+    <line class="vein" x1="420" y1="604" x2="600" y2="424"/>
+  </svg>
+  <div class="word"><span class="g" style="animation-delay:1.15s">A</span><span class="g" style="animation-delay:1.22s">g</span><span class="g" style="animation-delay:1.29s">r</span><span class="" style="animation-delay:1.36s">a</span><span class="" style="animation-delay:1.43s">i</span><span class="" style="animation-delay:1.50s">n</span></div>
+  <div class="tag" data-t="tagline"></div>
+</div>
 <div class="app">
   <p id="msg" class="msg" hidden></p>
 
@@ -145,7 +177,7 @@
     <header class="top">
       <div class="brand">
         <img src="icons/icon-96.png" width="30" height="30" alt="" style="border-radius:8px">
-        <div><b>PENE</b><span class="small" data-t="subtitle"></span></div>
+        <div><b><span class="w-agr">Agr</span>ain</b><span class="small" data-t="subtitle"></span></div>
       </div>
       <div class="actions">
         <div class="lang" role="group" data-t-aria="lang"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
@@ -290,7 +322,7 @@
    ============================================================ */
 var I18N = {
   pt: {
-    locale: 'pt-PT', subtitle: 'Compactação do solo', lang: 'Idioma', refresh: 'Atualizar dados',
+    locale: 'pt-PT', subtitle: 'PENE · Compactação do solo', lang: 'Idioma', refresh: 'Atualizar dados', tagline: 'Dados agrícolas IoT',
     lastRx: 'Última receção', plan: 'Plano', nPen: 'Penetrações', fmaxAvg: 'Fmax médio', depthAvg: 'Prof. média',
     profTitle: 'Perfil médio de compactação',
     profSub: function (n) { return 'Média de ' + n + (n === 1 ? ' penetração' : ' penetrações') + ' · faixa = mín–máx'; },
@@ -320,7 +352,7 @@ var I18N = {
     empty: 'Ainda não há penetrações na folha.', error: 'Erro ao carregar', sheet: 'Abrir folha de cálculo', offline: 'Sem ligação: a mostrar os últimos dados guardados.', noConfig: 'Falta configurar o endereço dos dados (config.js).'
   },
   en: {
-    locale: 'en-GB', subtitle: 'Soil compaction', lang: 'Language', refresh: 'Refresh data',
+    locale: 'en-GB', subtitle: 'PENE · Soil compaction', lang: 'Language', refresh: 'Refresh data', tagline: 'Agricultural IoT data',
     lastRx: 'Last received', plan: 'Plan', nPen: 'Penetrations', fmaxAvg: 'Mean Fmax', depthAvg: 'Mean depth',
     profTitle: 'Mean compaction profile',
     profSub: function (n) { return 'Mean of ' + n + (n === 1 ? ' penetration' : ' penetrations') + ' · band = min–max'; },
@@ -926,7 +958,17 @@ function setMsg(text, isErr) {
   var m = $('msg');
   m.hidden = !text; m.textContent = text || ''; m.className = 'msg' + (isErr ? ' err' : '');
 }
+/* Abertura animada: fica no mínimo 2,3 s e sai quando os dados chegam (máx. 6 s) */
+var INTRO_T0 = Date.now(), introDone = false;
+function introOut() {
+  if (introDone) return; introDone = true;
+  var el = $('intro'); if (!el) return;
+  setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 500); },
+             Math.max(0, 2300 - (Date.now() - INTRO_T0)));
+}
+setTimeout(introOut, 6000);
 function onData(d) {
+  introOut();
   S.data = d; S.raw = {}; S.rawPending = {}; PTS = {};
   (d.points || []).forEach(function (r) {
     (PTS[r[0]] = PTS[r[0]] || []).push({ n: r[1], d: r[2], f: r[3], t: r[4] });
@@ -953,12 +995,12 @@ function api(name, params) {
   });
 }
 function load() {
-  if (!apiReady()) { setMsg(T().noConfig, true); return; }
+  if (!apiReady()) { introOut(); setMsg(T().noConfig, true); return; }
   setMsg(T().loading);
   api('data').then(function (d) {
     onData(d);
     if (S.offline) setMsg(T().offline);
-  }).catch(function (err) { setMsg(T().error + ': ' + (err && err.message ? err.message : err), true); });
+  }).catch(function (err) { introOut(); setMsg(T().error + ': ' + (err && err.message ? err.message : err), true); });
 }
 (function () {
   var b = $('btnSheet');

@@ -1,7 +1,7 @@
 /* Service worker do dashboard PENE
    - Página e ícones: guardados no aparelho (abre logo, mesmo sem rede).
    - Dados (?api=): pedidos à rede primeiro; sem rede, usa a última resposta guardada. */
-const VERSAO = 'pene-v1';
+const VERSAO = 'agrain-v2';
 const BASE = ['./', 'index.html', 'config.js', 'manifest.webmanifest',
   'icons/icon-96.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png',
   'lib/chart.umd.js'];
