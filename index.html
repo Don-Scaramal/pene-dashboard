@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PENE</title>
+<meta name="theme-color" content="#15201B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PENE">
+<script src="config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="lib/chart.umd.js"></script>
+<style>
+  :root { --bg:#F3F5F2; --card:#FFFFFF; --ink:#15201B; --muted:#56625C; --line:#DCE2DD; --grid:#E7ECE8;
+          --accent:#B4530F; --warn:#8A5A00; --err:#A11A1A; --ok:#2E7D4F; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Archivo', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  button { font-family: inherit; }
+  .app { max-width: 480px; margin: 0 auto; padding-bottom: 110px; }
+  .view[hidden] { display: none; }
+  .small { font-size: 12px; color: var(--muted); }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+  .warn { color: var(--warn); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Cabeçalhos */
+  .top { padding: 20px 16px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand b { display: block; font-weight: 800; font-size: 20px; letter-spacing: .04em; }
+  .actions { display: flex; gap: 6px; align-items: center; }
+  .iconbtn { width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+             display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+  .iconbtn:disabled { opacity: .35; cursor: default; }
+  .iconbtn[hidden] { display: none; }
+  .lang { display: flex; flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 12px; overflow: hidden; }
+  .lang button { height: 42px; min-width: 42px; padding: 0 8px; border: none; background: transparent; color: var(--ink);
+                 font: 600 13px 'IBM Plex Mono', monospace; cursor: pointer; }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .status { padding: 0 16px 12px; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+
+  /* Seletor de plano */
+  .field { padding: 0 16px 16px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
+  .select { position: relative; }
+  .select select { width: 100%; height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+                   padding: 0 44px 0 14px; font: 600 17px 'Archivo', sans-serif; appearance: none; -webkit-appearance: none; }
+  .select svg { position: absolute; right: 14px; top: 17px; pointer-events: none; }
+
+  /* Cartões de números */
+  .kpis { padding: 0 16px 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .kpis.two { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .kpi .l { font-size: 11px; color: var(--muted); }
+  .kpi .v { font: 600 22px 'IBM Plex Mono', monospace; white-space: nowrap; }
+  .kpi .v small { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .kpi .s { font-size: 11px; color: var(--muted); }
+  .kpis.two .kpi { padding: 12px 14px; }
+  .kpis.two .kpi .l { font-size: 12px; }
+  .kpis.two .kpi .v { font-size: 26px; }
+  .kpi.dark { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .kpi.dark .l, .kpi.dark .s, .kpi.dark .v small { color: #C9D1CC; }
+
+  /* Cartões de gráfico */
+  .card { margin: 0 16px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 12px 12px; }
+  .card h2 { margin: 0 4px; font-size: 17px; font-weight: 700; }
+  .card .sub { margin: 2px 4px 10px; }
+  .chart { position: relative; height: 340px; }
+  .chart .over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); pointer-events: none; }
+  .insight { margin: 8px 4px 0; padding: 10px 12px; border-radius: 12px; background: var(--bg); font-size: 13px; line-height: 1.4; }
+  .insight.dark { margin: 0 16px 16px; padding: 12px 14px; border-radius: 14px; background: var(--ink); color: var(--bg); font-size: 14px; line-height: 1.45; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 6px 8px 0; }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+
+  /* Lista */
+  .section { margin: 0 16px 16px; }
+  .section-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .section-head h2 { margin: 0; font-size: 17px; }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .row { width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+         display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; color: var(--ink); }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .t { font-weight: 600; font-size: 15px; }
+  .row .m { font: 12px 'IBM Plex Mono', monospace; color: var(--muted); margin-top: 2px; }
+  .ghost { width: 100%; height: 44px; border-radius: 12px; border: 1px dashed #C5CEC8; background: transparent; color: var(--muted); font: 600 14px 'Archivo', sans-serif; cursor: pointer; }
+  .quote { margin: 4px 24px 0; font-size: 12px; line-height: 1.5; color: var(--muted); text-align: center; font-style: italic; }
+
+  /* Penetração */
+  .pen-head { padding: 16px 16px 8px; display: flex; align-items: center; gap: 8px; }
+  .pen-head .mid { flex: 1; min-width: 0; text-align: center; }
+  .pen-head .mid b { display: block; font-weight: 800; font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .subrow { margin: 0 16px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: var(--bg); border-radius: 12px; padding: 4px; margin-bottom: 10px; }
+  .tabs button { height: 40px; border: none; border-radius: 9px; background: transparent; color: var(--ink); font: 600 13px 'Archivo', sans-serif; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); font-weight: 700; }
+  dl.details { margin: 0; display: grid; grid-template-columns: auto 1fr; font-size: 13px; }
+  dl.details dt, dl.details dd { padding: 9px 0; border-top: 1px solid var(--grid); }
+  dl.details dt { color: var(--muted); padding-right: 12px; }
+  dl.details dd { margin: 0; text-align: right; word-break: break-all; }
+  .note { margin: 0 16px 16px; padding: 12px 14px; border-radius: 14px; border: 1px dashed #C5CEC8; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+
+  /* Comparar */
+  .cmp-head { padding: 20px 16px 6px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .cmp-head h1 { margin: 0; font-size: 24px; font-weight: 800; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px 14px; border: none; margin: 0; min-width: 0; }
+  .chip { height: 44px; padding: 0 14px 0 10px; border-radius: 22px; background: var(--card); border: 2px solid var(--line);
+          display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .chip input { width: 18px; height: 18px; margin: 0; }
+  .chip .n { font-weight: 400; color: var(--muted); }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 4px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+  thead th { color: var(--muted); font-weight: 600; border-bottom-color: var(--line); }
+  th:first-child { text-align: left; }
+  tbody th { font-weight: 500; }
+  tbody td { font-family: 'IBM Plex Mono', monospace; }
+  tr.hl { background: var(--bg); }
+  tr.hl th, tr.hl td { font-weight: 700; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+
+  /* Mensagens */
+  .msg { margin: 16px; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .msg.err { color: var(--err); border-color: #E8C4C4; }
+  .msg[hidden] { display: none; }
+
+  /* Barra de navegação */
+  nav.bottom { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); width: calc(100% - 24px); max-width: 456px;
+               height: 68px; background: var(--ink); border-radius: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px; gap: 6px; z-index: 10; }
+  nav.bottom button { border: none; background: transparent; color: var(--bg); border-radius: 14px; display: flex; flex-direction: column; align-items: center;
+                      justify-content: center; gap: 2px; font: 600 12px 'Archivo', sans-serif; cursor: pointer; }
+  nav.bottom button[aria-current="page"] { background: var(--bg); color: var(--ink); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="app">
+  <p id="msg" class="msg" hidden></p>
+
+  <!-- ===================== 1 · PLANO ===================== -->
+  <main id="view-plan" class="view" hidden>
+    <header class="top">
+      <div class="brand">
+        <img src="icons/icon-96.png" width="30" height="30" alt="" style="border-radius:8px">
+        <div><b>PENE</b><span class="small" data-t="subtitle"></span></div>
+      </div>
+      <div class="actions">
+        <div class="lang" role="group" data-t-aria="lang"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
+        <button class="iconbtn" id="btnRefresh" data-t-aria="refresh">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+        </button>
+        <a class="iconbtn" id="btnSheet" target="_blank" rel="noopener" data-t-aria="sheet" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+        </a>
+      </div>
+    </header>
+    <div class="status small"><span class="dot"></span><span id="statusText"></span></div>
+
+    <div class="field">
+      <label for="planSelect" data-t="plan"></label>
+      <div class="select">
+        <select id="planSelect"></select>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15201B" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+    </div>
+
+    <section class="kpis">
+      <div class="kpi"><span class="l" data-t="nPen"></span><span class="v" id="kCount"></span></div>
+      <div class="kpi"><span class="l" data-t="fmaxAvg"></span><span class="v" id="kFmax"></span></div>
+      <div class="kpi"><span class="l" data-t="depthAvg"></span><span class="v" id="kDepth"></span></div>
+    </section>
+
+    <section class="card">
+      <h2 data-t="profTitle"></h2>
+      <p class="sub small" id="profSub"></p>
+      <div class="chart"><canvas id="chartProfile" role="img" data-t-aria="profTitle"></canvas><div class="over" id="profOver"></div></div>
+      <div class="insight" id="peakInsight" hidden></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2 data-t="nPen"></h2><span class="small" data-t="newest"></span></div>
+      <div class="list" id="penList"></div>
+    </section>
+
+    <p class="quote" data-t="quote"></p>
+  </main>
+
+  <!-- ===================== 2 · PENETRAÇÃO ===================== -->
+  <main id="view-pen" class="view" hidden>
+    <header class="pen-head">
+      <button class="iconbtn" id="btnBack" data-t-aria="back">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <div class="mid"><span class="small" id="penPlan"></span><b id="penTitle"></b></div>
+      <button class="iconbtn" id="btnOlder" data-t-aria="older">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <button class="iconbtn" id="btnNewer" data-t-aria="newer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+      </button>
+    </header>
+    <div class="subrow">
+      <span class="small" id="penDate"></span>
+      <div class="lang" role="group" data-t-aria="lang"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
+    </div>
+
+    <section class="kpis two">
+      <div class="kpi dark"><span class="l">Fmax</span><span class="v" id="pFmax"></span><span class="s" id="pFmaxAt"></span></div>
+      <div class="kpi"><span class="l" data-t="depth"></span><span class="v" id="pDepth"></span><span class="s" id="pPlanned"></span></div>
+      <div class="kpi"><span class="l" data-t="duration"></span><span class="v" id="pDur"></span></div>
+      <div class="kpi"><span class="l" data-t="meas"></span><span class="v" id="pNMeas"></span><span class="s" id="pRawN"></span></div>
+    </section>
+
+    <section class="card" style="padding-top: 12px">
+      <div class="tabs" role="tablist" data-t-aria="tabs">
+        <button role="tab" data-tab="df" data-t="tabDF"></button>
+        <button role="tab" data-tab="dt" data-t="tabDT"></button>
+        <button role="tab" data-tab="ft" data-t="tabFT"></button>
+      </div>
+      <div class="chart"><canvas id="chartPen" role="img"></canvas><div class="over" id="penOver"></div></div>
+      <div class="legend small">
+        <span><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" stroke="#B4530F" stroke-opacity=".45" stroke-width="1.5"/></svg><span data-t="legRaw"></span></span>
+        <span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="#fff" stroke="#B4530F" stroke-width="2.5"/></svg><span data-t="legMeas"></span></span>
+      </div>
+    </section>
+
+    <section class="card" style="padding: 6px 14px">
+      <h2 style="margin: 10px 0 4px; font-size: 15px" data-t="details"></h2>
+      <dl class="details">
+        <dt data-t="file"></dt><dd class="mono" id="dFile"></dd>
+        <dt>ID</dt><dd class="mono" id="dId"></dd>
+        <dt data-t="device"></dt><dd id="dDevice"></dd>
+        <dt data-t="measAt"></dt><dd id="dMeas"></dd>
+        <dt data-t="recv"></dt><dd id="dRecv"></dd>
+      </dl>
+    </section>
+
+    <div class="note">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg>
+      <span data-t="cone"></span>
+    </div>
+  </main>
+
+  <!-- ===================== 3 · COMPARAR ===================== -->
+  <main id="view-cmp" class="view" hidden>
+    <header class="cmp-head">
+      <div><h1 data-t="cmpTitle"></h1><p class="small" style="margin: 4px 0 0; font-size: 13px" id="cmpSub"></p></div>
+      <div class="lang" role="group" data-t-aria="lang"><button data-lang="pt">PT</button><button data-lang="en">EN</button></div>
+    </header>
+    <div style="padding: 10px 16px 0">
+      <div class="tabs" role="tablist" data-t-aria="cmpMode" style="grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0">
+        <button role="tab" data-mode="plans" data-t="modePlans"></button>
+        <button role="tab" data-mode="pens" data-t="modePens"></button>
+      </div>
+    </div>
+    <div class="field" id="cmpPlanField" style="padding: 14px 16px 0" hidden>
+      <label for="cmpPlanSelect" data-t="plan"></label>
+      <div class="select">
+        <select id="cmpPlanSelect"></select>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15201B" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+    </div>
+    <fieldset class="chips" id="planChips"><legend class="sr" data-t="cmpLegend"></legend></fieldset>
+
+    <section class="card" style="padding-top: 14px">
+      <div class="chart"><canvas id="chartCmp" role="img" data-t-aria="cmpTitle"></canvas><div class="over" id="cmpOver"></div></div>
+    </section>
+
+    <div class="insight dark" id="cmpInsight" hidden></div>
+
+    <section class="card" style="padding: 6px 14px 10px" id="layerCard">
+      <h2 style="margin: 10px 0 6px; font-size: 15px" id="layerTitleEl"></h2>
+      <div class="tablewrap"><table id="layerTable"></table></div>
+    </section>
+  </main>
+</div>
+
+<nav class="bottom" data-t-aria="nav">
+  <button data-view="plan"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 20h18M6 16V9M12 16V5M18 16v-4"/></svg><span data-t="navPlan"></span></button>
+  <button data-view="pen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v14M8 17l4 4 4-4"/></svg><span data-t="navPen"></span></button>
+  <button data-view="cmp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M17 4v16M3 9h8M13 15h8"/></svg><span data-t="navCmp"></span></button>
+</nav>
+
+<script>
+/* ============================================================
+   Textos PT / EN
+   ============================================================ */
+var I18N = {
+  pt: {
+    locale: 'pt-PT', subtitle: 'Compactação do solo', lang: 'Idioma', refresh: 'Atualizar dados',
+    lastRx: 'Última receção', plan: 'Plano', nPen: 'Penetrações', fmaxAvg: 'Fmax médio', depthAvg: 'Prof. média',
+    profTitle: 'Perfil médio de compactação',
+    profSub: function (n) { return 'Média de ' + n + (n === 1 ? ' penetração' : ' penetrações') + ' · faixa = mín–máx'; },
+    peak: function (d, f) { return '<strong>Pico a ' + d + ' cm</strong> (' + f + ' N em média).'; },
+    newest: 'mais recentes primeiro', seeAll: function (n) { return 'Ver todas (' + n + ')'; }, seeLess: 'Ver menos',
+    noTime: 'sem hora (sem NTP)', quote: 'Como em Moria, quanto mais fundo se escava, mais duro fica.',
+    nav: 'Navegação principal', navPlan: 'Plano', navPen: 'Penetração', navCmp: 'Comparar',
+    back: 'Voltar ao plano', older: 'Penetração anterior', newer: 'Penetração seguinte',
+    fmaxAt: function (d) { return 'a ' + d + ' cm'; }, depth: 'Profundidade',
+    planned: function (d) { return 'de ' + d + ' cm planeados'; }, duration: 'Duração', meas: 'Medições',
+    raw: function (n) { return n + ' pontos brutos'; },
+    tabs: 'Tipo de gráfico', tabDF: 'Prof × Força', tabDT: 'Prof × Tempo', tabFT: 'Força × Tempo',
+    legRaw: 'Bruto (10 Hz)', legMeas: 'N.Meas (interpolados)',
+    details: 'Detalhes', file: 'Ficheiro', device: 'Dispositivo', measAt: 'Medido em', recv: 'Recebido',
+    cone: 'Índice de cone (MPa) disponível quando o diâmetro do cone estiver definido.',
+    cmpTitle: 'Comparar planos', cmpSub: 'Perfis médios sobrepostos', cmpLegend: 'Planos a comparar',
+    cmpPick: 'Escolhe pelo menos um plano.',
+    gap: function (a, b, l, d) { return 'Maior diferença entre <strong>' + l + '</strong>: ' + a + ' pede <strong>mais ' + d + ' N</strong> do que ' + b + '.'; },
+    layerTitle: 'Força média por camada (N)', layer: 'Camada',
+    cmpMode: 'Modo de comparação', modePlans: 'Planos', modePens: 'Penetrações',
+    cmpSubPens: 'Penetrações do mesmo plano sobrepostas', cmpPickPen: 'Escolhe pelo menos uma penetração.',
+    mean: 'Média', min: 'Mín', max: 'Máx', spread: 'Dispersão',
+    spreadTitle: 'Força por camada entre penetrações (N)',
+    spreadIns: function (l, d) { return 'Maior dispersão entre <strong>' + l + '</strong>: as penetrações diferem até <strong>' + d + ' N</strong>.'; },
+    axDepth: 'Profundidade (cm)', axForce: 'Força (N)', axTime: 'Tempo (s)',
+    loading: 'A carregar dados…', loadingRaw: 'A carregar pontos brutos…', noData: 'Sem dados para mostrar.',
+    empty: 'Ainda não há penetrações na folha.', error: 'Erro ao carregar', sheet: 'Abrir folha de cálculo', offline: 'Sem ligação: a mostrar os últimos dados guardados.', noConfig: 'Falta configurar o endereço dos dados (config.js).'
+  },
+  en: {
+    locale: 'en-GB', subtitle: 'Soil compaction', lang: 'Language', refresh: 'Refresh data',
+    lastRx: 'Last received', plan: 'Plan', nPen: 'Penetrations', fmaxAvg: 'Mean Fmax', depthAvg: 'Mean depth',
+    profTitle: 'Mean compaction profile',
+    profSub: function (n) { return 'Mean of ' + n + (n === 1 ? ' penetration' : ' penetrations') + ' · band = min–max'; },
+    peak: function (d, f) { return '<strong>Peak at ' + d + ' cm</strong> (' + f + ' N on average).'; },
+    newest: 'newest first', seeAll: function (n) { return 'See all (' + n + ')'; }, seeLess: 'See less',
+    noTime: 'no time (no NTP)', quote: 'As in Moria: the deeper you dig, the harder it gets.',
+    nav: 'Main navigation', navPlan: 'Plan', navPen: 'Penetration', navCmp: 'Compare',
+    back: 'Back to plan', older: 'Previous penetration', newer: 'Next penetration',
+    fmaxAt: function (d) { return 'at ' + d + ' cm'; }, depth: 'Depth',
+    planned: function (d) { return 'of ' + d + ' cm planned'; }, duration: 'Duration', meas: 'Measurements',
+    raw: function (n) { return n + ' raw points'; },
+    tabs: 'Chart type', tabDF: 'Depth × Force', tabDT: 'Depth × Time', tabFT: 'Force × Time',
+    legRaw: 'Raw (10 Hz)', legMeas: 'N.Meas (interpolated)',
+    details: 'Details', file: 'File', device: 'Device', measAt: 'Measured at', recv: 'Received',
+    cone: 'Cone index (MPa) available once the cone diameter is set.',
+    cmpTitle: 'Compare plans', cmpSub: 'Mean profiles overlaid', cmpLegend: 'Plans to compare',
+    cmpPick: 'Pick at least one plan.',
+    gap: function (a, b, l, d) { return 'Biggest gap between <strong>' + l + '</strong>: ' + a + ' needs <strong>' + d + ' N more</strong> than ' + b + '.'; },
+    layerTitle: 'Mean force by layer (N)', layer: 'Layer',
+    cmpMode: 'Comparison mode', modePlans: 'Plans', modePens: 'Penetrations',
+    cmpSubPens: 'Penetrations of one plan overlaid', cmpPickPen: 'Pick at least one penetration.',
+    mean: 'Mean', min: 'Min', max: 'Max', spread: 'Spread',
+    spreadTitle: 'Force by layer across penetrations (N)',
+    spreadIns: function (l, d) { return 'Largest spread between <strong>' + l + '</strong>: penetrations differ by up to <strong>' + d + ' N</strong>.'; },
+    axDepth: 'Depth (cm)', axForce: 'Force (N)', axTime: 'Time (s)',
+    loading: 'Loading data…', loadingRaw: 'Loading raw points…', noData: 'No data to show.',
+    empty: 'No penetrations in the sheet yet.', error: 'Error loading', sheet: 'Open spreadsheet', offline: 'Offline: showing the last saved data.', noConfig: 'Data address not configured (config.js).'
+  }
+};
+
+/* ============================================================
+   Estado e utilitários
+   ============================================================ */
+var S = { data: null, lang: 'pt', view: 'plan', plan: null, penId: null, tab: 'df', cmp: null, showAll: false, raw: {}, rawPending: {},
+          cmpMode: 'plans', cmpPlan: null, cmpPens: null, cmpPensPlan: null };
+var PEN_COLORS = ['#B4530F', '#1F5FA8', '#2E7D4F', '#7A3E9D', '#A16207', '#0E7490', '#BE185D', '#4D5B53'];
+var PTS = {};            // pontos N.Meas por ID: [{n, d, f, t}]
+var charts = {};
+var COLORS = ['#B4530F', '#1F5FA8', '#2E7D4F', '#7A3E9D'];
+var DASHES = [[], [7, 5], [2, 4], [10, 3, 2, 3]];
+var C = { ink: '#15201B', muted: '#56625C', grid: '#E7ECE8', accent: '#B4530F' };
+
+function T() { return I18N[S.lang]; }
+function $(id) { return document.getElementById(id); }
+function store(k, v) {
+  try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function num(v) {
+  if (v === '' || v == null) return NaN;
+  return typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
+}
+function fmt(v, dec) {
+  var n = num(v);
+  if (!isFinite(n)) return '—';
+  return n.toLocaleString(T().locale, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function toDate(v) {
+  if (!v) return null;
+  var d = new Date(v);
+  if (isNaN(d)) d = new Date(String(v).replace(' ', 'T'));
+  return isNaN(d) ? null : d;
+}
+function fmtDate(v, year) {
+  var d = toDate(v);
+  if (!d) return null;
+  var o = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
+  if (year) o.year = 'numeric';
+  return d.toLocaleString(T().locale, o);
+}
+function hasNtp(p) { return !!toDate(p['Measured at']); }
+function penTime(p) { var d = toDate(p['Measured at']) || toDate(p['Received']); return d ? d.getTime() : 0; }
+function plans() {
+  var out = [];
+  S.data.penetrations.slice().sort(function (a, b) { return penTime(b) - penTime(a); })
+    .forEach(function (p) { var k = String(p['Plan']); if (out.indexOf(k) < 0) out.push(k); });
+  return out;
+}
+function pensOf(plan) {
+  return S.data.penetrations.filter(function (p) { return String(p['Plan']) === plan; })
+    .sort(function (a, b) { return penTime(b) - penTime(a); });
+}
+function penById(id) {
+  return S.data.penetrations.filter(function (p) { return p['ID'] === id; })[0] || null;
+}
+function avg(a) { return a.reduce(function (s, x) { return s + x; }, 0) / a.length; }
+function hexA(hex, a) {
+  var n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function niceStep(x, list) {
+  list = list || [0.1, 0.2, 0.5, 1, 2, 5, 10];
+  for (var i = 0; i < list.length; i++) if (list[i] >= x) return list[i];
+  return list[list.length - 1];
+}
+function decFor(step) { return step < 1 ? 1 : 0; }
+
+/* ============================================================
+   Perfil médio: interpola cada penetração numa grelha comum
+   ============================================================ */
+function interp(s, d) {
+  if (d < s[0].d || d > s[s.length - 1].d) return null;
+  for (var i = 0; i < s.length; i++) {
+    if (s[i].d >= d) {
+      if (i === 0) return s[0].f;
+      var a = s[i - 1], b = s[i];
+      return b.d === a.d ? b.f : a.f + (b.f - a.f) * (d - a.d) / (b.d - a.d);
+    }
+  }
+  return null;
+}
+function profileFor(ids) {
+  var series = ids.map(function (id) {
+    return (PTS[id] || []).filter(function (p) { return isFinite(p.d) && isFinite(p.f); })
+      .slice().sort(function (a, b) { return a.d - b.d; });
+  }).filter(function (s) { return s.length >= 2; });
+  if (!series.length) return null;
+
+  var maxD = Math.max.apply(null, series.map(function (s) { return s[s.length - 1].d; }));
+  var step = niceStep(maxD / 40);
+  var rows = [];
+  for (var k = 0; k * step <= maxD + 1e-9; k++) {
+    var d = +(k * step).toFixed(3), fs = [];
+    series.forEach(function (s) { var f = interp(s, d); if (f != null) fs.push(f); });
+    if (fs.length) rows.push({ d: d, mean: avg(fs), min: Math.min.apply(null, fs), max: Math.max.apply(null, fs), n: fs.length });
+  }
+  if (!rows.length) return null;
+  var peak = rows.reduce(function (a, b) { return b.mean > a.mean ? b : a; });
+  return { rows: rows, n: series.length, maxD: maxD, peak: peak, step: step };
+}
+
+/* ============================================================
+   Gráficos (Chart.js) — profundidade cresce para baixo
+   ============================================================ */
+Chart.defaults.font.family = 'Archivo, system-ui, sans-serif';
+Chart.defaults.color = C.muted;
+
+function axis(title, opts) {
+  var a = {
+    type: 'linear', beginAtZero: true,
+    title: { display: true, text: title, color: C.muted, font: { size: 11 } },
+    grid: { color: C.grid }, border: { color: C.ink },
+    ticks: { color: C.muted, font: { family: 'IBM Plex Mono, monospace', size: 10 }, maxTicksLimit: 7 }
+  };
+  for (var k in opts) a[k] = opts[k];
+  return a;
+}
+function baseOpts(xTitle, yTitle, depthOnY, tooltipLabel) {
+  return {
+    responsive: true, maintainAspectRatio: false, animation: { duration: 250 },
+    interaction: { mode: 'nearest', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        filter: function (it) { return !it.dataset._noTip; },
+        callbacks: { label: tooltipLabel }
+      }
+    },
+    scales: {
+      x: axis(xTitle, depthOnY ? { position: 'top' } : {}),
+      y: axis(yTitle, depthOnY ? { reverse: true } : {})
+    }
+  };
+}
+function draw(key, canvasId, config) {
+  if (charts[key]) { charts[key].destroy(); charts[key] = null; }
+  if (!config) return;
+  charts[key] = new Chart($(canvasId), config);
+}
+
+/* ============================================================
+   Ecrã 1 · Plano
+   ============================================================ */
+function renderPlan() {
+  var t = T(), all = S.data.penetrations;
+
+  var latest = all.slice().sort(function (a, b) { return (toDate(b['Received']) || 0) - (toDate(a['Received']) || 0); })[0];
+  $('statusText').textContent = latest ? t.lastRx + ': ' + (fmtDate(latest['Received']) || '—') + ' · ' + latest['Device'] : '';
+
+  $('planSelect').innerHTML = plans().map(function (p) {
+    return '<option value="' + esc(p) + '"' + (p === S.plan ? ' selected' : '') + '>' + esc(p) + '</option>';
+  }).join('');
+
+  var list = pensOf(S.plan);
+  var fmaxs = list.map(function (p) { return num(p['Fmax (N)']); }).filter(isFinite);
+  var deps = list.map(function (p) { return num(p['Depth reached (cm)']); }).filter(isFinite);
+  $('kCount').textContent = list.length;
+  $('kFmax').innerHTML = (fmaxs.length ? fmt(avg(fmaxs), 0) : '—') + '<small> N</small>';
+  $('kDepth').innerHTML = (deps.length ? fmt(avg(deps), 1) : '—') + '<small> cm</small>';
+
+  // Perfil médio
+  var prof = profileFor(list.map(function (p) { return p['ID']; }));
+  $('profOver').textContent = prof ? '' : t.noData;
+  $('profSub').textContent = prof ? t.profSub(prof.n) : '';
+  if (prof) {
+    var dec = decFor(prof.step);
+    var band = prof.rows.map(function (r) { return { x: r.max, y: r.d }; })
+      .concat(prof.rows.slice().reverse().map(function (r) { return { x: r.min, y: r.d }; }));
+    draw('profile', 'chartProfile', {
+      type: 'scatter',
+      data: { datasets: [
+        { data: band, showLine: true, fill: 'shape', backgroundColor: hexA(C.accent, 0.16), borderWidth: 0, pointRadius: 0, _noTip: true },
+        { data: prof.rows.map(function (r) { return { x: r.mean, y: r.d, n: r.n }; }), showLine: true, borderColor: C.accent,
+          borderWidth: 3, pointRadius: 0, pointHitRadius: 8, tension: 0.2 },
+        { data: [{ x: prof.peak.mean, y: prof.peak.d }], pointRadius: 5, pointBackgroundColor: '#fff', borderColor: C.accent, borderWidth: 2.5, _noTip: true }
+      ] },
+      options: baseOpts(t.axForce, t.axDepth, true, function (c) {
+        return fmt(c.parsed.y, 1) + ' cm · ' + fmt(c.parsed.x, 0) + ' N (n=' + c.raw.n + ')';
+      })
+    });
+    var pk = $('peakInsight');
+    pk.hidden = false;
+    pk.innerHTML = t.peak(fmt(prof.peak.d, dec), fmt(prof.peak.mean, 0));
+  } else {
+    draw('profile', 'chartProfile', null);
+    $('peakInsight').hidden = true;
+  }
+
+  // Lista de penetrações
+  var shown = S.showAll ? list : list.slice(0, 5);
+  var html = shown.map(function (p) {
+    var when = hasNtp(p) ? esc(fmtDate(p['Measured at'])) : '<span class="warn">' + esc(t.noTime) + '</span>';
+    return '<button class="row" data-pen="' + esc(p['ID']) + '"><div class="grow">' +
+      '<div class="t">' + esc(p['File'] || p['ID']) + ' · ' + when + '</div>' +
+      '<div class="m">' + fmt(p['Depth reached (cm)'], 1) + ' cm · ' + fmt(p['Fmax (N)'], 0) + ' N · ' + fmt(p['Duration (s)'], 1) + ' s</div>' +
+      '</div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#56625C" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
+  }).join('');
+  if (list.length > 5) html += '<button class="ghost" id="btnAll">' + esc(S.showAll ? t.seeLess : t.seeAll(list.length)) + '</button>';
+  $('penList').innerHTML = html;
+}
+
+/* ============================================================
+   Ecrã 2 · Penetração
+   ============================================================ */
+function renderPen() {
+  var t = T(), list = pensOf(S.plan);
+  if (!S.penId || !list.some(function (p) { return p['ID'] === S.penId; })) S.penId = list.length ? list[0]['ID'] : null;
+  var p = S.penId ? penById(S.penId) : null;
+  if (!p) { draw('pen', 'chartPen', null); $('penOver').textContent = t.noData; return; }
+
+  var i = list.indexOf(p);
+  $('btnNewer').disabled = i <= 0;
+  $('btnOlder').disabled = i >= list.length - 1;
+
+  $('penPlan').textContent = p['Plan'];
+  $('penTitle').textContent = p['File'] || ('#' + p['ID']);
+  $('penDate').textContent = (hasNtp(p) ? fmtDate(p['Measured at'], true) : t.noTime) + ' · ' + p['Device'];
+
+  var raw = S.raw[p['ID']];
+  $('pFmax').innerHTML = fmt(p['Fmax (N)'], 0) + '<small> N</small>';
+  var atD = null;
+  if (raw && raw.length) {
+    var best = raw.reduce(function (a, b) { return b[2] > a[2] ? b : a; });
+    atD = best[1];
+  }
+  $('pFmaxAt').textContent = atD != null ? t.fmaxAt(fmt(atD, 1)) : '';
+  $('pDepth').innerHTML = fmt(p['Depth reached (cm)'], 1) + '<small> cm</small>';
+  $('pPlanned').textContent = isFinite(num(p['Plan depth (cm)'])) ? t.planned(fmt(p['Plan depth (cm)'], 0)) : '';
+  $('pDur').innerHTML = fmt(p['Duration (s)'], 1) + '<small> s</small>';
+  $('pNMeas').textContent = fmt(p['N.Meas'], 0);
+  $('pRawN').textContent = isFinite(num(p['Raw points'])) ? t.raw(fmt(p['Raw points'], 0)) : '';
+
+  $('dFile').textContent = p['File'] || '—';
+  $('dId').textContent = p['ID'];
+  $('dDevice').textContent = p['Device'] || '—';
+  $('dMeas').textContent = hasNtp(p) ? fmtDate(p['Measured at'], true) : t.noTime;
+  $('dRecv').textContent = fmtDate(p['Received'], true) || '—';
+
+  document.querySelectorAll('[data-tab]').forEach(function (b) {
+    b.setAttribute('aria-selected', b.getAttribute('data-tab') === S.tab ? 'true' : 'false');
+  });
+
+  // Gráfico
+  var pts = PTS[p['ID']] || [];
+  var map = {
+    df: { x: function (r) { return r.f; }, y: function (r) { return r.d; }, rx: 2, ry: 1, xt: t.axForce, yt: t.axDepth, depth: true },
+    dt: { x: function (r) { return r.t; }, y: function (r) { return r.d; }, rx: 0, ry: 1, xt: t.axTime, yt: t.axDepth, depth: true },
+    ft: { x: function (r) { return r.t; }, y: function (r) { return r.f; }, rx: 0, ry: 2, xt: t.axTime, yt: t.axForce, depth: false }
+  }[S.tab];
+  var unit = { df: [' N', ' cm'], dt: [' s', ' cm'], ft: [' s', ' N'] }[S.tab];
+  var dsets = [];
+  if (raw && raw.length) {
+    dsets.push({ data: raw.map(function (r) { return { x: r[map.rx], y: r[map.ry] }; }), showLine: true,
+      borderColor: hexA(C.accent, 0.45), borderWidth: 1.5, pointRadius: 0, _noTip: true });
+  }
+  dsets.push({ data: pts.map(function (r) { return { x: map.x(r), y: map.y(r) }; }), pointRadius: 4.5, pointHoverRadius: 6,
+    pointBackgroundColor: '#fff', borderColor: C.accent, borderWidth: 2.5 });
+
+  draw('pen', 'chartPen', {
+    type: 'scatter', data: { datasets: dsets },
+    options: baseOpts(map.xt, map.yt, map.depth, function (c) {
+      return fmt(c.parsed.x, 1) + unit[0] + ' · ' + fmt(c.parsed.y, 1) + unit[1];
+    })
+  });
+
+  if (!raw) {
+    $('penOver').textContent = pts.length ? '' : t.loadingRaw;
+    loadRaw(p['ID']);
+  } else {
+    $('penOver').textContent = (!raw.length && !pts.length) ? t.noData : '';
+  }
+}
+function loadRaw(id) {
+  if (S.rawPending[id]) return;
+  S.rawPending[id] = true;
+  api('raw', { id: id })
+    .then(function (r) { S.raw[id] = r || []; })
+    .catch(function () { S.raw[id] = []; })
+    .then(function () { S.rawPending[id] = false; if (S.view === 'pen' && S.penId === id) renderPen(); });
+}
+
+/* ============================================================
+   Ecrã 3 · Comparar
+   ============================================================ */
+function colorOf(plan) { return COLORS[plans().indexOf(plan) % COLORS.length]; }
+function dashOf(plan) { return DASHES[plans().indexOf(plan) % DASHES.length]; }
+
+function renderCmp() {
+  var t = T();
+  document.querySelectorAll('[data-mode]').forEach(function (b) {
+    b.setAttribute('aria-selected', b.getAttribute('data-mode') === S.cmpMode ? 'true' : 'false');
+  });
+  $('cmpPlanField').hidden = S.cmpMode !== 'pens';
+  $('cmpSub').textContent = S.cmpMode === 'pens' ? t.cmpSubPens : t.cmpSub;
+  if (S.cmpMode === 'pens') renderCmpPens(); else renderCmpPlans();
+}
+
+/* --- Modo "Penetrações": todas as penetrações de um plano sobrepostas --- */
+function renderCmpPens() {
+  var t = T(), all = plans();
+  if (!S.cmpPlan || all.indexOf(S.cmpPlan) < 0) S.cmpPlan = S.plan;
+  $('cmpPlanSelect').innerHTML = all.map(function (p) {
+    return '<option value="' + esc(p) + '"' + (p === S.cmpPlan ? ' selected' : '') + '>' + esc(p) + '</option>';
+  }).join('');
+  $('layerTitleEl').textContent = t.spreadTitle;
+
+  var list = pensOf(S.cmpPlan), ids = list.map(function (p) { return p['ID']; });
+  if (!S.cmpPens || S.cmpPensPlan !== S.cmpPlan) { S.cmpPens = ids.slice(); S.cmpPensPlan = S.cmpPlan; }
+  S.cmpPens = S.cmpPens.filter(function (id) { return ids.indexOf(id) >= 0; });
+  function col(i) { return PEN_COLORS[i % PEN_COLORS.length]; }
+
+  $('planChips').innerHTML = '<legend class="sr">' + esc(t.cmpLegend) + '</legend>' + list.map(function (p, i) {
+    var on = S.cmpPens.indexOf(p['ID']) >= 0;
+    var when = hasNtp(p) ? fmtDate(p['Measured at']) : t.noTime;
+    return '<label class="chip" style="border-color:' + (on ? col(i) : '#DCE2DD') + '">' +
+      '<input type="checkbox" data-penchk="' + esc(p['ID']) + '"' + (on ? ' checked' : '') + ' style="accent-color:' + col(i) + '">' +
+      esc(p['File'] || p['ID']) + ' <span class="n">· ' + esc(when) + '</span></label>';
+  }).join('');
+
+  var sel = [];
+  list.forEach(function (p, i) {
+    if (S.cmpPens.indexOf(p['ID']) < 0) return;
+    var s = (PTS[p['ID']] || []).filter(function (r) { return isFinite(r.d) && isFinite(r.f); })
+      .slice().sort(function (a, b) { return a.d - b.d; });
+    if (s.length >= 2) sel.push({ p: p, i: i, s: s });
+  });
+
+  if (!sel.length) {
+    draw('cmp', 'chartCmp', null);
+    $('cmpOver').textContent = S.cmpPens.length ? t.noData : t.cmpPickPen;
+    $('cmpInsight').hidden = true;
+    $('layerCard').hidden = true;
+    return;
+  }
+  $('cmpOver').textContent = '';
+
+  var dsets = sel.map(function (o) {
+    return { label: o.p['File'] || o.p['ID'], data: o.s.map(function (r) { return { x: r.f, y: r.d }; }), showLine: true,
+      borderColor: col(o.i), borderDash: DASHES[o.i % DASHES.length], borderWidth: 2, pointRadius: 2.5,
+      pointBackgroundColor: col(o.i), pointBorderWidth: 0, tension: 0.2 };
+  });
+  var prof = sel.length >= 2 ? profileFor(sel.map(function (o) { return o.p['ID']; })) : null;
+  if (prof) {
+    dsets.push({ label: t.mean, data: prof.rows.map(function (r) { return { x: r.mean, y: r.d }; }), showLine: true,
+      borderColor: C.ink, borderWidth: 3.5, pointRadius: 0, pointHitRadius: 8, tension: 0.2 });
+  }
+  draw('cmp', 'chartCmp', {
+    type: 'scatter', data: { datasets: dsets },
+    options: (function () {
+      var o = baseOpts(t.axForce, t.axDepth, true, function (c) {
+        return c.dataset.label + ': ' + fmt(c.parsed.y, 1) + ' cm · ' + fmt(c.parsed.x, 0) + ' N';
+      });
+      o.plugins.legend = { display: true, position: 'bottom', labels: { boxWidth: 24, boxHeight: 3, color: C.ink, font: { size: 12 } } };
+      return o;
+    })()
+  });
+
+  // Tabela de dispersão por camada (só faz sentido com 2+ penetrações)
+  if (!prof) { $('layerCard').hidden = true; $('cmpInsight').hidden = true; return; }
+  $('layerCard').hidden = false;
+  var step = niceStep(prof.maxD / 5, [0.5, 1, 2, 5, 10, 20]), dec = decFor(step), layers = [], best = null;
+  for (var a = 0; a < prof.maxD - 1e-9; a += step) {
+    var b = Math.min(a + step, prof.maxD);
+    var rs = prof.rows.filter(function (r) { return r.d >= a && (r.d < b || (b === prof.maxD && r.d <= b)); });
+    if (!rs.length) continue;
+    var L = { a: a, b: b,
+      min: avg(rs.map(function (r) { return r.min; })),
+      mean: avg(rs.map(function (r) { return r.mean; })),
+      max: avg(rs.map(function (r) { return r.max; })) };
+    L.spread = L.max - L.min;
+    if (!best || L.spread > best.spread) best = L;
+    layers.push(L);
+  }
+  function lbl(L) { return fmt(L.a, dec) + '–' + fmt(L.b, dec) + ' cm'; }
+  $('layerTable').innerHTML =
+    '<thead><tr><th scope="col">' + esc(t.layer) + '</th><th scope="col">' + esc(t.min) + '</th><th scope="col">' + esc(t.mean) +
+    '</th><th scope="col">' + esc(t.max) + '</th><th scope="col">' + esc(t.spread) + '</th></tr></thead><tbody>' +
+    layers.map(function (L) {
+      return '<tr' + (L === best ? ' class="hl"' : '') + '><th scope="row">' + lbl(L) + '</th><td>' + fmt(L.min, 0) + '</td><td>' +
+        fmt(L.mean, 0) + '</td><td>' + fmt(L.max, 0) + '</td><td>' + fmt(L.spread, 0) + '</td></tr>';
+    }).join('') + '</tbody>';
+
+  var ins = $('cmpInsight');
+  if (best && Math.round(best.spread) > 0) { ins.innerHTML = t.spreadIns(lbl(best), fmt(best.spread, 0)); ins.hidden = false; }
+  else ins.hidden = true;
+}
+
+/* --- Modo "Planos": perfis médios de vários planos --- */
+function renderCmpPlans() {
+  var t = T(), all = plans();
+  $('layerTitleEl').textContent = t.layerTitle;
+  if (!S.cmp) S.cmp = all.slice(0, 2);
+  S.cmp = S.cmp.filter(function (p) { return all.indexOf(p) >= 0; });
+
+  $('planChips').innerHTML = '<legend class="sr">' + esc(t.cmpLegend) + '</legend>' + all.map(function (p) {
+    var on = S.cmp.indexOf(p) >= 0, col = colorOf(p);
+    return '<label class="chip" style="border-color:' + (on ? col : '#DCE2DD') + '">' +
+      '<input type="checkbox" data-plan="' + esc(p) + '"' + (on ? ' checked' : '') + ' style="accent-color:' + col + '">' +
+      esc(p) + ' <span class="n">· ' + pensOf(p).length + '</span></label>';
+  }).join('');
+
+  var profs = S.cmp.map(function (p) {
+    return { plan: p, prof: profileFor(pensOf(p).map(function (x) { return x['ID']; })) };
+  }).filter(function (o) { return o.prof; });
+
+  if (!profs.length) {
+    draw('cmp', 'chartCmp', null);
+    $('cmpOver').textContent = S.cmp.length ? t.noData : t.cmpPick;
+    $('cmpInsight').hidden = true;
+    $('layerCard').hidden = true;
+    return;
+  }
+  $('cmpOver').textContent = '';
+  $('layerCard').hidden = false;
+
+  draw('cmp', 'chartCmp', {
+    type: 'scatter',
+    data: { datasets: profs.map(function (o) {
+      return { label: o.plan, data: o.prof.rows.map(function (r) { return { x: r.mean, y: r.d }; }), showLine: true,
+        borderColor: colorOf(o.plan), borderDash: dashOf(o.plan), borderWidth: 3, pointRadius: 0, pointHitRadius: 8, tension: 0.2 };
+    }) },
+    options: (function () {
+      var o = baseOpts(t.axForce, t.axDepth, true, function (c) {
+        return c.dataset.label + ': ' + fmt(c.parsed.y, 1) + ' cm · ' + fmt(c.parsed.x, 0) + ' N';
+      });
+      o.plugins.legend = { display: true, position: 'bottom', labels: { boxWidth: 24, boxHeight: 3, color: C.ink, font: { size: 12 } } };
+      return o;
+    })()
+  });
+
+  // Camadas
+  var maxD = Math.max.apply(null, profs.map(function (o) { return o.prof.maxD; }));
+  var step = niceStep(maxD / 5, [0.5, 1, 2, 5, 10, 20]);
+  var dec = decFor(step), layers = [];
+  for (var a = 0; a < maxD - 1e-9; a += step) {
+    var b = Math.min(a + step, maxD);
+    layers.push({ a: a, b: b, vals: profs.map(function (o) {
+      var rs = o.prof.rows.filter(function (r) { return r.d >= a && (r.d < b || (b === maxD && r.d <= b)); });
+      return rs.length ? avg(rs.map(function (r) { return r.mean; })) : null;
+    }) });
+  }
+  var two = profs.length === 2, best = null;
+  if (two) layers.forEach(function (L) {
+    if (L.vals[0] != null && L.vals[1] != null) {
+      L.delta = L.vals[0] - L.vals[1];
+      if (!best || Math.abs(L.delta) > Math.abs(best.delta)) best = L;
+    }
+  });
+  function lbl(L) { return fmt(L.a, dec) + '–' + fmt(L.b, dec) + ' cm'; }
+
+  var head = '<thead><tr><th scope="col">' + esc(t.layer) + '</th>' + profs.map(function (o) {
+    return '<th scope="col"><span class="sw" style="background:' + colorOf(o.plan) + '"></span>' + esc(o.plan) + '</th>';
+  }).join('') + (two ? '<th scope="col">Δ</th>' : '') + '</tr></thead>';
+  var body = '<tbody>' + layers.map(function (L) {
+    return '<tr' + (L === best ? ' class="hl"' : '') + '><th scope="row">' + lbl(L) + '</th>' +
+      L.vals.map(function (v) { return '<td>' + (v == null ? '—' : fmt(v, 0)) + '</td>'; }).join('') +
+      (two ? '<td>' + (L.delta == null ? '—' : (L.delta > 0 ? '+' : '') + fmt(L.delta, 0)) + '</td>' : '') + '</tr>';
+  }).join('') + '</tbody>';
+  $('layerTable').innerHTML = head + body;
+
+  var ins = $('cmpInsight');
+  if (best && Math.round(Math.abs(best.delta)) > 0) {
+    var hi = best.delta > 0 ? profs[0].plan : profs[1].plan, lo = best.delta > 0 ? profs[1].plan : profs[0].plan;
+    ins.innerHTML = t.gap(esc(hi), esc(lo), lbl(best), fmt(Math.abs(best.delta), 0));
+    ins.hidden = false;
+  } else {
+    ins.hidden = true;
+  }
+}
+
+/* ============================================================
+   Idioma, navegação, histórico (botão "voltar" do Android)
+   ============================================================ */
+function applyLang() {
+  var t = T();
+  document.documentElement.lang = t.locale;
+  document.querySelectorAll('[data-t]').forEach(function (el) {
+    var v = t[el.getAttribute('data-t')]; if (typeof v === 'string') el.textContent = v;
+  });
+  document.querySelectorAll('[data-t-aria]').forEach(function (el) {
+    var v = t[el.getAttribute('data-t-aria')]; if (typeof v === 'string') el.setAttribute('aria-label', v);
+  });
+  document.querySelectorAll('[data-lang]').forEach(function (b) {
+    b.setAttribute('aria-pressed', b.getAttribute('data-lang') === S.lang ? 'true' : 'false');
+  });
+}
+function render() {
+  if (!S.data || !S.data.penetrations.length) return;
+  if (S.view === 'plan') renderPlan();
+  else if (S.view === 'pen') renderPen();
+  else renderCmp();
+}
+function showView() {
+  ['plan', 'pen', 'cmp'].forEach(function (v) { $('view-' + v).hidden = v !== S.view; });
+  document.querySelectorAll('nav.bottom button').forEach(function (b) {
+    if (b.getAttribute('data-view') === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  render();
+}
+var H = {
+  push: function (st) { history.pushState(st, ''); },
+  replace: function (st) { history.replaceState(st, ''); },
+  setChangeHandler: function (fn) { window.addEventListener('popstate', function (e) { fn({ state: e.state }); }); }
+};
+function go(view, penId) {
+  S.view = view;
+  if (penId) S.penId = penId;
+  showView();
+  window.scrollTo(0, 0);
+  if (H) { try { H.push({ view: S.view, pen: S.penId }); } catch (e) {} }
+}
+if (H) {
+  H.setChangeHandler(function (e) {
+    var st = (e && e.state) || {};
+    S.view = st.view || 'plan';
+    if (st.pen) S.penId = st.pen;
+    if (S.data) showView();
+  });
+}
+
+/* ============================================================
+   Eventos
+   ============================================================ */
+document.addEventListener('click', function (e) {
+  var el;
+  if ((el = e.target.closest('[data-lang]'))) {
+    S.lang = el.getAttribute('data-lang'); store('pene.lang', S.lang); applyLang(); render(); return;
+  }
+  if ((el = e.target.closest('nav.bottom button'))) { go(el.getAttribute('data-view')); return; }
+  if ((el = e.target.closest('[data-pen]'))) { go('pen', el.getAttribute('data-pen')); return; }
+  if ((el = e.target.closest('[data-mode]'))) {
+    S.cmpMode = el.getAttribute('data-mode'); store('pene.cmpMode', S.cmpMode); renderCmp(); return;
+  }
+  if ((el = e.target.closest('[data-tab]'))) { S.tab = el.getAttribute('data-tab'); renderPen(); return; }
+  if (e.target.closest('#btnAll')) { S.showAll = !S.showAll; renderPlan(); return; }
+  if (e.target.closest('#btnBack')) { go('plan'); return; }
+  if (e.target.closest('#btnRefresh')) { load(); return; }
+  if ((el = e.target.closest('#btnOlder, #btnNewer'))) {
+    var list = pensOf(S.plan), i = list.indexOf(penById(S.penId));
+    var j = el.id === 'btnOlder' ? i + 1 : i - 1;
+    if (list[j]) { S.penId = list[j]['ID']; renderPen(); }
+  }
+});
+$('planSelect').addEventListener('change', function (e) {
+  S.plan = e.target.value; S.showAll = false; S.penId = null; store('pene.plan', S.plan); renderPlan();
+});
+$('cmpPlanSelect').addEventListener('change', function (e) {
+  S.cmpPlan = e.target.value; S.cmpPens = null; renderCmp();
+});
+$('planChips').addEventListener('change', function (e) {
+  var id = e.target.getAttribute('data-penchk');
+  if (id) {
+    var k = S.cmpPens.indexOf(id);
+    if (e.target.checked && k < 0) S.cmpPens.push(id);
+    if (!e.target.checked && k >= 0) S.cmpPens.splice(k, 1);
+    renderCmp(); return;
+  }
+  var p = e.target.getAttribute('data-plan'); if (!p) return;
+  var i = S.cmp.indexOf(p);
+  if (e.target.checked && i < 0) S.cmp.push(p);
+  if (!e.target.checked && i >= 0) S.cmp.splice(i, 1);
+  renderCmp();
+});
+
+/* ============================================================
+   Arranque
+   ============================================================ */
+function setMsg(text, isErr) {
+  var m = $('msg');
+  m.hidden = !text; m.textContent = text || ''; m.className = 'msg' + (isErr ? ' err' : '');
+}
+function onData(d) {
+  S.data = d; S.raw = {}; S.rawPending = {}; PTS = {};
+  (d.points || []).forEach(function (r) {
+    (PTS[r[0]] = PTS[r[0]] || []).push({ n: r[1], d: r[2], f: r[3], t: r[4] });
+  });
+  if (!d.penetrations.length) { setMsg(T().empty); showView(); return; }
+  setMsg('');
+  var all = plans();
+  if (all.indexOf(S.plan) < 0) S.plan = all.indexOf(store('pene.plan')) >= 0 ? store('pene.plan') : all[0];
+  showView();
+}
+/* Dados: pedidos à "porta de leitura" do Apps Script (config.js → PENE_CONFIG.API_URL) */
+var CFG = window.PENE_CONFIG || {};
+function apiReady() { return /^https:\/\/script\.google\.com\//.test(CFG.API_URL || ''); }
+function api(name, params) {
+  var q = '?api=' + encodeURIComponent(name);
+  Object.keys(params || {}).forEach(function (k) { q += '&' + k + '=' + encodeURIComponent(params[k]); });
+  return fetch(CFG.API_URL + q).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    S.offline = r.headers.get('X-PENE-Cache') === 'hit';
+    return r.json();
+  }).then(function (j) {
+    if (j && j.ok === false) throw new Error(j.error || 'API');
+    return j && j.ok ? j.data : j;
+  });
+}
+function load() {
+  if (!apiReady()) { setMsg(T().noConfig, true); return; }
+  setMsg(T().loading);
+  api('data').then(function (d) {
+    onData(d);
+    if (S.offline) setMsg(T().offline);
+  }).catch(function (err) { setMsg(T().error + ': ' + (err && err.message ? err.message : err), true); });
+}
+(function () {
+  var b = $('btnSheet');
+  if (b && /^https:\/\//.test(CFG.SHEET_URL || '')) { b.href = CFG.SHEET_URL; b.hidden = false; }
+})();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+
+S.cmpMode = store('pene.cmpMode') === 'pens' ? 'pens' : 'plans';
+S.lang = store('pene.lang') || ((navigator.language || 'pt').toLowerCase().indexOf('pt') === 0 ? 'pt' : 'en');
+applyLang();
+if (H) { try { H.replace({ view: 'plan' }); } catch (e) {} }
+$('view-plan').hidden = false;
+document.querySelector('nav.bottom button[data-view="plan"]').setAttribute('aria-current', 'page');
+load();
+</script>
+</body>
+</html>
